@@ -23,9 +23,9 @@ public class SpotifyService {
         this.spotifyUserRepository = spotifyUserRepository;
     }
 
-    public SpotifyTrackResponse getTrack(String trackId, String accessToken){
-        return spotifyClient.getTrack(trackId, accessToken);
-    }
+        public SpotifyTrackResponse getTrack(String trackId, String accessToken){
+            return spotifyClient.getTrack(trackId, accessToken);
+        }
 
     public List<SpotifyTrackResponse> searchForTracks(String accessToken, String artist, String song){
         return spotifyClient.searchForTracks(accessToken, artist, song);

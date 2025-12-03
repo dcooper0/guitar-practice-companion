@@ -18,25 +18,18 @@ public class UserService {
     @Autowired
     public UserService(SpotifyUserRepository spotifyUserRepository) {
         this.spotifyUserRepository = spotifyUserRepository;
-
     }
 
-    //save the user to DB after they log in, if not already in it
     public void saveUserToDatabase(OAuth2User principal) {
         String principalsSpotifyUserId = principal.getAttribute("id");
-        logger.info("Saving user with spotify username {} to database:", principalsSpotifyUserId);
         if (spotifyUserRepository.findBySpotifyUserId(principalsSpotifyUserId) == null){
             SpotifyUser currentSpotifyUser = new SpotifyUser();
             currentSpotifyUser.setDisplayName(principal.getAttribute("display_name"));
             currentSpotifyUser.setSpotifyUserId(principalsSpotifyUserId);
-            //Null check email as may not always be present e.g. user registered for Spotify via OAuth
             if (principal.getAttribute("email") != null){
                 currentSpotifyUser.setEmail(principal.getAttribute("email"));
             }
             spotifyUserRepository.save(currentSpotifyUser);
-            logger.info("SpotifyUser with spotify username {} saved to database.", principalsSpotifyUserId);
-        } else {
-            logger.info("SpotifyUser with spotify username {} already exists in database." , principalsSpotifyUserId);
         }
     }
 

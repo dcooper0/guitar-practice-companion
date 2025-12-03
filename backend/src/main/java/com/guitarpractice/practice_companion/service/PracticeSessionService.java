@@ -19,7 +19,6 @@ import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class PracticeSessionService {
@@ -112,40 +111,18 @@ public class PracticeSessionService {
         user.getPracticeSessions().remove(toDelete);
     }
 
-    @Transactional
-    public PracticeSession updatePracticeSession(PracticeSession updatedPracticeSession,
-                                                     OAuth2User principal){
-        PracticeSession existing = practiceSessionRepository.findById(updatedPracticeSession.getId())
-                .orElseThrow(() -> new PracticeSessionNotFoundException
-                        ("Practice Session with id " + updatedPracticeSession.getId() + " not found."));
-
-        if (!existing.getSpotifyUser().getSpotifyUserId().equals(principal.getAttribute("id"))){
-            throw new UnauthorisedActionException("Cannot edit another user's practice session.");
-        }
-
-        existing.setSpotifyTrackId(updatedPracticeSession.getSpotifyTrackId());
-        existing.setDate(updatedPracticeSession.getDate());
-        existing.setArtist(updatedPracticeSession.getArtist());
-        existing.setTrackName(updatedPracticeSession.getTrackName());
-        existing.setDurationMinutes(updatedPracticeSession.getDurationMinutes());
-        existing.setNotes(updatedPracticeSession.getNotes());
-        existing.setDifficulty(updatedPracticeSession.getDifficulty());
-
-        return practiceSessionRepository.save(existing);
-    }
-
-    public PracticeSessionDTO updatePracticeSession(Long practiceSessionId, Map<String, String> updatedFields, OAuth2User principal) {
+    public PracticeSessionDTO updatePracticeSession(Long practiceSessionId, PracticeSessionDTO updatedFields, OAuth2User principal) {
         PracticeSession session = practiceSessionRepository.findById(practiceSessionId).
-                orElseThrow(() -> new IllegalArgumentException("Not found"));
+                orElseThrow(() -> new PracticeSessionNotFoundException("Not found"));
 
         if (!principal.getAttribute("id").equals(session.getSpotifyUser().getSpotifyUserId())){
             throw new UnauthorisedActionException("Cannot edit another user's practice session");
         }
         
-        session.setNotes(updatedFields.get("notes"));
-        session.setDate(LocalDate.parse(updatedFields.get("date")));
-        session.setDifficulty(Integer.parseInt(updatedFields.get("difficulty")));
-        session.setDurationMinutes(Integer.parseInt(updatedFields.get("durationMinutes")));
+        session.setNotes(updatedFields.notes());
+        session.setDate(LocalDate.parse(updatedFields.date()));
+        session.setDifficulty((updatedFields.difficulty()));
+        session.setDurationMinutes((updatedFields.durationMinutes()));
         practiceSessionRepository.save(session);
         return sessionToDTO(session);
     }

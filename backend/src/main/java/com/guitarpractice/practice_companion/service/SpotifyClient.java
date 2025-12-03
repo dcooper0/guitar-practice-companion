@@ -13,9 +13,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
 
@@ -39,7 +40,7 @@ public class SpotifyClient {
                     .body(SpotifyTrackResponse.class);
             logger.info("Fetched track details: {}", response);
             return response;
-        } catch (HttpClientErrorException e) {
+        } catch (RestClientResponseException e) {
             logger.warn("Spotify API error [{}] fetching track {}: {}",
                     e.getStatusCode(), trackId, e.getResponseBodyAsString());
             throw new SpotifyApiException("Spotify API error fetching track " + trackId, e);
@@ -70,7 +71,6 @@ public class SpotifyClient {
                                                     String spotifyTrackId) {
         try {
             logger.info("Adding track {} to playlist {} via Spotify API", spotifyTrackId, playlistId);
-
             AddToPlaylistResponse response = restClient.post()
                     .uri("/playlists/" + playlistId + "/tracks")
                     .header("Authorization", "Bearer " + accessToken)
@@ -80,15 +80,14 @@ public class SpotifyClient {
 
             logger.info("Successfully added track {} to playlist {}", spotifyTrackId, playlistId);
             return response;
-
-        } catch (HttpClientErrorException.Unauthorized e) {
-            logger.warn("Spotify API error, user unauthorized when adding track {} to playlist {}: {}",
-                    spotifyTrackId, playlistId, e.getResponseBodyAsString());
-            throw new SpotifyApiException("Spotify API unauthorized when adding track to playlist " + playlistId, e);
-
-        } catch (HttpClientErrorException e) {
+        } catch (RestClientResponseException e){
+            if (e.getStatusCode() == HttpStatus.UNAUTHORIZED){
+                logger.warn("Spotify API error, user unauthorized when adding track {} to playlist {}: {}",
+                        spotifyTrackId, playlistId, e.getResponseBodyAsString());
+                throw new SpotifyApiException("Spotify API unauthorized when adding track to playlist " + playlistId, e);
+            }
             logger.warn("Spotify API client error [{}] when adding track {} to playlist {}: {}",
-                    e.getStatusCode(), spotifyTrackId, playlistId, e.getResponseBodyAsString());
+            e.getStatusCode(), spotifyTrackId, playlistId, e.getResponseBodyAsString());
             throw new SpotifyApiException("Spotify API client error (" + e.getStatusCode() + ") when adding track to playlist " + playlistId, e);
         } catch (Exception e) {
             logger.error("Unexpected error adding track {} to playlist {}: {}", spotifyTrackId, playlistId, e.getMessage(), e);
@@ -106,10 +105,11 @@ public class SpotifyClient {
                     .body(PlaylistResponse.class);
             logger.info("Playlist {} successfully fetched", practisePlaylistId);
             return response;
-        } catch (HttpClientErrorException.NotFound e) {
-            logger.warn("Spotify playlist {} not found: {}", practisePlaylistId, e.getResponseBodyAsString());
-            throw new SpotifyApiException("Playlist with ID " + practisePlaylistId + " not found on Spotify", e);
-        } catch (HttpClientErrorException e) {
+        } catch (RestClientResponseException e) {
+            if (e.getStatusCode() == HttpStatus.NOT_FOUND){
+                logger.warn("Spotify playlist {} not found: {}", practisePlaylistId, e.getResponseBodyAsString());
+                throw new SpotifyApiException("Playlist with ID " + practisePlaylistId + " not found on Spotify", e);
+            }
             logger.warn("Spotify API client error [{}] when fetching playlist {}: {}",
                     e.getStatusCode(), practisePlaylistId, e.getResponseBodyAsString());
             throw new SpotifyApiException("Spotify API error when fetching playlist " + practisePlaylistId, e);
@@ -118,7 +118,6 @@ public class SpotifyClient {
             throw new SpotifyApiException("Unexpected error fetching playlist " + practisePlaylistId, e);
         }
     }
-
 
     public PlaylistResponse createAndGetUsersPracticePlaylist(String accessToken,
                                                               String displayName,
@@ -140,10 +139,11 @@ public class SpotifyClient {
             spotifyUser.setDisplayName(displayName);
             logger.info("Playlist created and retrieved for user with ID {} and displayName {}", spotifyId, displayName);
             return newPlaylist;
-        } catch (HttpClientErrorException.Unauthorized e){
-            logger.warn("Spotify API error, user unauthorized when creating playlist: {}", e.getResponseBodyAsString());
-            throw new SpotifyApiException("Spotify API error, user unauthorized when creating playlist", e);
-        } catch (HttpClientErrorException e){
+        } catch (RestClientResponseException e){
+            if (e.getStatusCode() == HttpStatus.UNAUTHORIZED){
+                logger.warn("Spotify API error, user unauthorized when creating playlist: {}", e.getResponseBodyAsString());
+                throw new SpotifyApiException("Spotify API error, user unauthorized when creating playlist", e);
+            }
             logger.warn("Spotify API Client error ({}) when creating playlist: {}", e.getStatusCode(), e.getResponseBodyAsString());
             throw new SpotifyApiException("Spotify API client error (" + e.getStatusCode() + ") when creating playlist");
         } catch (Exception e) {
@@ -175,10 +175,11 @@ public class SpotifyClient {
                     .retrieve()
                     .toBodilessEntity();
             logger.info("User now following own playlist, added to their library");
-        } catch (HttpClientErrorException.Unauthorized e){
-            logger.warn("Spotify API error, user unauthorized when attempting to follow playlist {} : {}", playlistId, e.getResponseBodyAsString(), e);
-            throw new SpotifyApiException("Spotify API error, user unauthorized when attempting to follow playlist " + playlistId, e);
-        } catch (HttpClientErrorException e){
+        } catch (RestClientResponseException e){
+            if (e.getStatusCode() == HttpStatus.UNAUTHORIZED){
+                logger.warn("Spotify API error, user unauthorized when attempting to follow playlist {} : {}", playlistId, e.getResponseBodyAsString(), e);
+                throw new SpotifyApiException("Spotify API error, user unauthorized when attempting to follow playlist " + playlistId, e);
+            }
             logger.warn("Spotify API client error ({}) when attempting to follow playlist with ID {}: {}", e.getStatusCode(), playlistId, e.getResponseBodyAsString(), e);
             throw new SpotifyApiException("Spotify API client error (" + e.getStatusCode() + ") when attempting to follow playlist");
         } catch (Exception e){

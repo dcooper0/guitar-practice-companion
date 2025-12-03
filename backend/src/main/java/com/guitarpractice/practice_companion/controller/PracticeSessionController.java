@@ -51,7 +51,7 @@ public class PracticeSessionController {
 
     @PatchMapping("/updatePracticeSession/{practiceSessionId}")
     public ResponseEntity<PracticeSessionDTO> updatePracticeSession(@AuthenticationPrincipal OAuth2User principal,
-                                                                    @RequestBody Map<String, String> updatedFields,
+                                                                    @RequestBody PracticeSessionDTO updatedFields,
                                                                     @PathVariable Long practiceSessionId){
         PracticeSessionDTO updated = practiceSessionService.updatePracticeSession(practiceSessionId, updatedFields, principal);
         if (updated == null){
