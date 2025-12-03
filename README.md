@@ -1,81 +1,85 @@
 # Guitar Practice Companion
 
-A Spring Boot backend application integrating with the Spotify Web API to help guitarists manage and track their practice sessions.  
-Automatically creates and maintains a personalised Spotify playlist based on songs you’ve practiced.
+A full-stack application built around a production-style Spring Boot backend, integrating with the Spotify Web API to help guitarists track their practice sessions. Users authenticate via Spotify OAuth2, log their practice sessions, and the backend automatically manages a personalised Spotify playlist containing all practiced tracks. Backend-first architecture with a React frontend included for completeness/manual testing.
 
 ---------------------------------------------------------------
 
-Core Idea
+Features
 
-Authenticate with your Spotify account, log your guitar practice sessions, and have the app:
-- Save each practice session (song, date, notes, difficulty, duration).
-- Automatically add practiced tracks to your personal “Guitar Practice” Spotify playlist.
-- Fetch existing playlists and tracks via the Spotify API.
-- Keep data consistent in a local database.
+Backend (Primary Focus):
+- Spotify OAuth2 login (Spring Security)
+- REST API for practice session management
+- Full CRUD operations with permission enforcement
+- Automatic “Practice Playlist” creation and maintenance on Spotify
+- Calls to Spotify Web API for tracks, search, playlists, and follow-status
+- Structured exception handling with custom errors
+- Database persistence using JPA/Hibernate
+- Comprehensive unit test suite:
+    - Controllers (WebMvcTest)
+    - Services
+    - Spotify API client (MockWebServer)
+    - Global exception handling
+
+Frontend (Lightweight):
+- React UI to interact with backend APIs
+- Search tracks, create/edit/delete practice sessions
+- Session details, error banners, auth-state detection
+- Minimal styling (intended as a functional test client)
 
 ---------------------------------------------------------------
 
 Architecture Overview
 
-Frontend of choice
-|
-v
-GuitarPracticeCompanionApplication  
-- OAuth2 login with Spotify  
-- REST API for practice sessions and Spotify integration  
-|
-v
-Spotify Web API  
-- Retrieves track and playlist data  
-- Adds tracks to playlists  
-|
-v
-Database (JPA + Hibernate)  
-- Persists Spotify users, tracks, and practice sessions  
+- React Frontend
+- Spring Boot Backend (GuitarPracticeCompanionApplication):
+  - OAuth2 login with Spotify  
+  - REST API for practice sessions and Spotify integration  
+- Spotify Web API:
+  - Retrieves track and playlist data  
+  - Adds tracks to playlists  
+- Database (JPA + Hibernate):
+  - Persists Spotify users, tracks, and practice sessions  
 
 ---------------------------------------------------------------
 
 Technologies Used
 
+Backend:
 - Java 17  
 - Spring Boot 3  
-- Spring Security OAuth2 Client  
-- Spring Web + REST  
+- Spring Security (OAuth2 Client)  
+- Spring Web (REST)  
 - Spring Data JPA / Hibernate  
 - Spotify Web API  
-- MSQL (or any JPA-compatible DB)  
 - Maven  
+
+Database:
+- MySQL  
+
+Testing:
+- JUnit 5  
+- Mockito  
+- MockWebServer  
+
+Frontend:
+- React 18
 
 ---------------------------------------------------------------
 
-Key Components
+Testing Overview
 
-**Controllers**
-- `SpotifyController` - Manages Spotify API operations (search, playlists, add track).  
-- `PracticeSessionController` - CRUD endpoints for practice sessions.
+The backend includes a complete unit test suite covering all major logic paths.
 
-**Services**
-- `SpotifyClient` - Handles all Spotify API requests (search, playlists, follow, add track).  
-- `SpotifyService` - Business logic around playlists and track management.  
-- `PracticeSessionService` - Manages practice session persistence and synchronization with playlists.  
-- `UserService` - Persists Spotify user info post-login.
+Tested Components:
+- SpotifyClient (MockWebServer)
+- SpotifyService
+- PracticeSessionService
+- UserService
+- SpotifyController (WebMvcTest)
+- PracticeSessionController (WebMvcTest)
+- GlobalExceptionHandler
 
-**Entities**
-- `SpotifyUser` - Represents an authenticated Spotify user.  
-- `SpotifyTrack` - Stored track metadata.  
-- `PracticeSession` - Records practice details (track, date, notes, difficulty, duration).
-
-**Config**
-- `SecurityConfig` - Secures endpoints, enforces Spotify OAuth2 login.  
-- `RestClientConfig` - Configures `RestClient` for Spotify API.  
-
-**Error Handling**
-- Centralised with `GlobalExceptionHandler`.  
-- Custom exceptions:  
-  - `SpotifyApiException`  
-  - `PracticeSessionNotFoundException`  
-  - `UnauthorisedActionException`  
-  - `SpotifyTrackNotFoundException`  
+All major happy-path and error-path branches covered, including authentication mocking.
 
 ---------------------------------------------------------------
 
@@ -100,8 +104,6 @@ Example API Usage
 ```json
 {
   "spotifyTrackId": "3n3Ppam7vgaVa1iaRUc9Lp",
-  "artist": "Metallica",
-  "trackName": "Nothing Else Matters",
   "date": "2025-10-29",
   "durationMinutes": 45,
   "notes": "Focused on intro picking accuracy",
@@ -125,20 +127,32 @@ Copy `src/main/resources/application-template.properties` to `src/main/resources
 
 ---------------------------------------------------------------
 
-Logging Highlights
+Running the Project
 
-- Consistent structured logging with SLF4J.  
-- Logs Spotify API interactions, database updates, and exceptions.  
-- Full traceability across request lifecycle (auth, track fetch, playlist update, session persistence).
+Backend:
+```bash
+cd backend
+mvn spring-boot:run
+```
+Server runs on:
+http://127.0.0.1:8080
+
+
+Frontend:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Frontend runs on:
+http://127.0.0.1:5173
 
 ---------------------------------------------------------------
 
-Possible Enhancements
+Possible/Future Enhancements
 
-- Dashboard for session analytics.  
-- Export practice history to CSV or JSON.  
-- Caching layer for Spotify API responses.  
-- AI Summary of practise session notes.
+- Full integration test suite covering Spring Security, database persistence (H2 for testing), and end-to-end Spotify API interactions.
+- AI-generated summaries of practice session notes to highlight strengths, weaknesses, and recommended focus areas for future sessions.
 
 ---------------------------------------------------------------
 
